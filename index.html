@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1769e8">
+  <meta name="description" content="STICKER-HEX — Convertis et transfère tes stickers Telegram vers WhatsApp.">
+  <title>STICKER-HEX — CENTRAL-HEX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="STICKER-HEX accueil">
+    <span class="brand-mark">S<span>✦</span></span>
+    <span class="brand-copy"><strong>STICKER-<b>HEX</b></strong><small>BY CENTRAL-HEX</small></span>
+  </a>
+  <div class="live"><i></i> TRANSFERT DE STICKERS</div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div class="eyebrow">CONVERTISSEUR TELEGRAM → WHATSAPP</div>
+    <div class="hero-row">
+      <div><h1>Ton pack,<br><span>en un lien.</span></h1>
+        <p>Récupère tes stickers préférés et prépare-les pour WhatsApp.</p>
+      </div>
+      <div class="ready"><i></i> PRÊT À UTILISER</div>
+    </div>
+  </section>
+
+  <section class="panel import-panel">
+    <label class="field-label" for="packUrl">LIEN DU PACK TELEGRAM</label>
+    <form id="stickerForm" class="url-form">
+      <div class="telegram-icon" aria-hidden="true">➤</div>
+      <input id="packUrl" type="url" placeholder="https://t.me/addstickers/NomDuPack" autocomplete="url" required>
+      <button id="loadBtn" class="primary" type="submit">Charger <span>→</span></button>
+    </form>
+    <p class="hint">Exemple : <b>https://t.me/addstickers/NomDuPack</b> · Packs publics uniquement.</p>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <section id="packArea" class="panel pack-panel hidden">
+    <div class="pack-heading">
+      <div>
+        <div class="eyebrow">PACK DÉTECTÉ</div>
+        <h2 id="packTitle">Nom du pack</h2>
+        <p id="packCount" class="muted"></p>
+      </div>
+      <span class="pack-pill">TELEGRAM</span>
+    </div>
+    <div class="selection-bar">
+      <span id="selectionCount">0 sticker sélectionné</span>
+      <button id="selectAll" class="text-button" type="button">Tout sélectionner</button>
+    </div>
+    <div id="stickerGrid" class="sticker-grid"></div>
+    <button id="downloadBtn" class="primary download" type="button">Télécharger le ZIP <span>↓</span></button>
+    <p class="small-note">Les animations sont converties et compressées pour tenter de respecter les limites WhatsApp. Les fichiers qui restent incompatibles seront signalés dans le rapport du ZIP.</p>
+  </section>
+
+  <section class="features">
+    <article class="feature-card">
+      <span class="feature-icon">↗</span>
+      <div><h3>Import facile</h3><p>Colle le lien d’un pack public Telegram et sélectionne les stickers à exporter.</p></div>
+    </article>
+    <article class="feature-card">
+      <span class="feature-icon">◇</span>
+      <div><h3>Stickers statiques et animés</h3><p>Aperçus WebP, animations et conversion lorsque le format le permet.</p></div>
+    </article>
+    <article class="feature-card">
+      <span class="feature-icon">✓</span>
+      <div><h3>Respect des formats</h3><p>Un rapport indique les éléments convertis et ceux qui nécessitent une vérification.</p></div>
+    </article>
+  </section>
+
+  <section class="channel-card">
+    <div class="channel-symbol">✦</div>
+    <div class="channel-copy">
+      <span class="eyebrow">RESTONS CONNECTÉS</span>
+      <h2>Suivre CENTRAL-HEX</h2>
+      <p>Actualités, projets et nouveautés de la communauté.</p>
+    </div>
+    <a href="https://whatsapp.com/channel/0029VbDCmVWISTkNEy1D3p3H" target="_blank" rel="noopener noreferrer" class="channel-link">Rejoindre la chaîne <span>↗</span></a>
+  </section>
+</main>
+
+<footer class="footer">
+  <a class="footer-brand" href="/">STICKER-<b>HEX</b></a>
+  <span>Une solution <b>CENTRAL-HEX</b></span>
+  <a href="https://whatsapp.com/channel/0029VbDCmVWISTkNEy1D3p3H" target="_blank" rel="noopener noreferrer">Suivre la chaîne WhatsApp ↗</a>
+</footer>
+</body>
+</html>
