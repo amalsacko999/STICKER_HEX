@@ -1,3 +1,6 @@
+
+const API_BASE = "https://sticker-hex-2pmj.onrender.com";
+
 const form = document.querySelector("#stickerForm");
 const input = document.querySelector("#packUrl");
 const statusBox = document.querySelector("#status");
@@ -8,20 +11,26 @@ const loadBtn = document.querySelector("#loadBtn");
 let currentPack = null;
 let selected = new Set();
 
-/* AFFICHAGE DES MESSAGES */
+/* =================================
+   MESSAGES
+================================= */
 
 function setStatus(message, type = "") {
   statusBox.textContent = message;
   statusBox.className = "status " + type;
 }
 
-/* LECTURE JSON SÉCURISÉE */
+/* =================================
+   LECTURE JSON
+================================= */
 
 async function readJson(response) {
   const text = await response.text();
 
   if (!text.trim()) {
-    throw new Error("EMPTY_RESPONSE");
+    throw new Error(
+      "Le serveur a renvoyé une réponse vide."
+    );
   }
 
   try {
@@ -33,7 +42,9 @@ async function readJson(response) {
   }
 }
 
-/* NOUVELLES TENTATIVES AUTOMATIQUES */
+/* =================================
+   REQUÊTES AVEC NOUVELLES TENTATIVES
+================================= */
 
 async function fetchJsonWithRetry(url, attempts = 3) {
   let lastError;
@@ -41,6 +52,7 @@ async function fetchJsonWithRetry(url, attempts = 3) {
   for (let i = 0; i < attempts; i++) {
     try {
       const response = await fetch(url, {
+        method: "GET",
         cache: "no-store"
       });
 
@@ -63,6 +75,10 @@ async function fetchJsonWithRetry(url, attempts = 3) {
       );
 
       if (i < attempts - 1) {
+        setStatus(
+          `Nouvelle tentative de connexion (${i + 2}/${attempts})…`
+        );
+
         await new Promise(resolve =>
           setTimeout(resolve, 2000 * (i + 1))
         );
@@ -70,28 +86,28 @@ async function fetchJsonWithRetry(url, attempts = 3) {
     }
   }
 
-  if (lastError?.message === "EMPTY_RESPONSE") {
-    throw new Error(
-      "Render n'a pas renvoyé de données après 3 tentatives. Vérifie les journaux du serveur."
-    );
-  }
-
-  throw lastError;
+  throw new Error(
+    lastError?.message ||
+    "Impossible de contacter le serveur Render."
+  );
 }
 
-/* VALIDATION DU LIEN TELEGRAM */
+/* =================================
+   VALIDATION LIEN TELEGRAM
+================================= */
 
 function validTelegramLink(value) {
   try {
     const url = new URL(value);
 
-    if (
-      ![
-        "t.me",
-        "telegram.me",
-        "www.t.me"
-      ].includes(url.hostname)
-    ) {
+    const allowedHosts = [
+      "t.me",
+      "telegram.me",
+      "www.t.me",
+      "www.telegram.me"
+    ];
+
+    if (!allowedHosts.includes(url.hostname)) {
       return null;
     }
 
@@ -106,9 +122,11 @@ function validTelegramLink(value) {
   }
 }
 
-/* CHARGEMENT DU PACK */
+/* =================================
+   CHARGEMENT DU PACK
+================================= */
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const name = validTelegramLink(
@@ -117,7 +135,7 @@ form.addEventListener("submit", async (event) => {
 
   if (!name) {
     setStatus(
-      "Lien Telegram invalide. Vérifie ton lien.",
+      "Lien Telegram invalide. Utilise un lien public addstickers.",
       "error"
     );
     return;
@@ -133,13 +151,20 @@ form.addEventListener("submit", async (event) => {
   );
 
   try {
-    const data = await fetchJsonWithRetry(
-      `/api/stickers/${encodeURIComponent(name)}`
-    );
+    const url =
+      `${API_BASE}/api/stickers/${encodeURIComponent(name)}`;
+
+    const data = await fetchJsonWithRetry(url);
 
     if (!Array.isArray(data.stickers)) {
       throw new Error(
-        "Le serveur n'a pas fourni la liste des stickers."
+        "La liste des stickers est introuvable."
+      );
+    }
+
+    if (!data.stickers.length) {
+      throw new Error(
+        "Ce pack ne contient aucun sticker."
       );
     }
 
@@ -152,12 +177,15 @@ form.addEventListener("submit", async (event) => {
     renderPack();
 
     setStatus(
-      "Pack chargé. Chargement des aperçus…",
+      "Pack chargé. Les aperçus sont en cours de chargement.",
       "success"
     );
 
   } catch (error) {
-    console.error("Erreur de chargement :", error);
+    console.error(
+      "Erreur de chargement du pack :",
+      error
+    );
 
     setStatus(error.message, "error");
 
@@ -167,7 +195,28 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-/* AFFICHAGE DES STICKERS */
+/* =================================
+   CONSTRUCTION URL DES APERÇUS
+================================= */
+
+function getPreviewUrl(preview) {
+  if (!preview) return "";
+
+  if (
+    preview.startsWith("https://") ||
+    preview.startsWith("http://")
+  ) {
+    return preview;
+  }
+
+  return `${API_BASE}${
+    preview.startsWith("/") ? "" : "/"
+  }${preview}`;
+}
+
+/* =================================
+   AFFICHAGE DES STICKERS
+================================= */
 
 function renderPack() {
   document.querySelector("#packTitle").textContent =
@@ -180,13 +229,16 @@ function renderPack() {
 
   currentPack.stickers.forEach((sticker, index) => {
     const label = document.createElement("label");
-
-    label.className = "sticker selected";
+    label.className = "sticker";
 
     const checkbox = document.createElement("input");
-
     checkbox.type = "checkbox";
     checkbox.checked = selected.has(index);
+
+    label.classList.toggle(
+      "selected",
+      checkbox.checked
+    );
 
     checkbox.addEventListener("change", () => {
       if (checkbox.checked) {
@@ -207,18 +259,21 @@ function renderPack() {
 
     image.alt = `Sticker ${index + 1}`;
     image.loading = "lazy";
+    image.decoding = "async";
 
-    image.src = sticker.preview.startsWith("/")
-      ? sticker.preview
-      : "/" + sticker.preview;
+    image.src = getPreviewUrl(sticker.preview);
 
     image.onerror = () => {
-      image.alt = "Aperçu indisponible";
       image.classList.add("image-error");
+      image.alt = "Aperçu indisponible";
+
+      console.error(
+        "Échec aperçu sticker :",
+        image.src
+      );
     };
 
     const type = document.createElement("span");
-
     type.className = "sticker-type";
 
     type.textContent =
@@ -232,7 +287,7 @@ function renderPack() {
       type
     );
 
-    grid.append(label);
+    grid.appendChild(label);
   });
 
   packArea.classList.remove("hidden");
@@ -240,14 +295,20 @@ function renderPack() {
   updateCount();
 }
 
-/* COMPTEUR DE SÉLECTION */
+/* =================================
+   COMPTEUR DE SÉLECTION
+================================= */
 
 function updateCount() {
+  if (!currentPack) return;
+
   document.querySelector("#selectionCount").textContent =
     `${selected.size} / ${currentPack.stickers.length} sticker(s) sélectionné(s)`;
 }
 
-/* TOUT SÉLECTIONNER */
+/* =================================
+   TOUT SÉLECTIONNER
+================================= */
 
 document.querySelector("#selectAll").addEventListener(
   "click",
@@ -264,7 +325,9 @@ document.querySelector("#selectAll").addEventListener(
   }
 );
 
-/* TÉLÉCHARGEMENT ZIP */
+/* =================================
+   TÉLÉCHARGEMENT ZIP
+================================= */
 
 document.querySelector("#downloadBtn").addEventListener(
   "click",
@@ -277,7 +340,8 @@ document.querySelector("#downloadBtn").addEventListener(
       return;
     }
 
-    const button = document.querySelector("#downloadBtn");
+    const button =
+      document.querySelector("#downloadBtn");
 
     button.disabled = true;
     button.textContent = "Préparation…";
@@ -287,18 +351,21 @@ document.querySelector("#downloadBtn").addEventListener(
     );
 
     try {
-      const response = await fetch("/api/download", {
-        method: "POST",
+      const response = await fetch(
+        `${API_BASE}/api/download`,
+        {
+          method: "POST",
 
-        headers: {
-          "Content-Type": "application/json"
-        },
+          headers: {
+            "Content-Type": "application/json"
+          },
 
-        body: JSON.stringify({
-          setName: currentPack.name,
-          indices: [...selected]
-        })
-      });
+          body: JSON.stringify({
+            setName: currentPack.name,
+            indices: [...selected]
+          })
+        }
+      );
 
       if (!response.ok) {
         const data = await readJson(response);
@@ -333,7 +400,7 @@ document.querySelector("#downloadBtn").addEventListener(
 
       setTimeout(() => {
         URL.revokeObjectURL(url);
-      }, 5000);
+      }, 10000);
 
       setStatus(
         "Téléchargement terminé.",
@@ -342,7 +409,7 @@ document.querySelector("#downloadBtn").addEventListener(
 
     } catch (error) {
       console.error(
-        "Erreur de téléchargement :",
+        "Erreur téléchargement :",
         error
       );
 
@@ -357,7 +424,9 @@ document.querySelector("#downloadBtn").addEventListener(
   }
 );
 
-/* NOM DE FICHIER SÉCURISÉ */
+/* =================================
+   NOM DE FICHIER SÉCURISÉ
+================================= */
 
 function safeName(value) {
   return (value || "telegram-pack")
